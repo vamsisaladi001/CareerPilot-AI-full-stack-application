@@ -1,35 +1,54 @@
-
 import os
 import sys
 from pathlib import Path
 from datetime import timedelta
 from dotenv import load_dotenv
-
+import dj_database_url
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 BACKEND_DIR = BASE_DIR.parent
+
 load_dotenv(BACKEND_DIR / ".env")
 load_dotenv(BASE_DIR / ".env")
+
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 
-# Security
-SECRET_KEY = os.getenv("SECRET_KEY", "django-insecure-local-dev-key")
+# ==========================================
+# SECURITY
+# ==========================================
+
 DEBUG = os.getenv("DEBUG", "False").lower() == "true"
+
+SECRET_KEY = os.getenv("SECRET_KEY")
+
+if not SECRET_KEY:
+    if DEBUG:
+        SECRET_KEY = "django-insecure-local-development-only"
+    else:
+        raise ValueError(
+            "SECRET_KEY must be configured in production"
+        )
+
 
 ALLOWED_HOSTS = [
     host.strip()
     for host in os.getenv(
         "ALLOWED_HOSTS",
         "localhost,127.0.0.1"
+        ".vercel.app",
+
     ).split(",")
     if host.strip()
 ]
 
 
-# Applications
+# ==========================================
+# APPLICATIONS
+# ==========================================
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -37,9 +56,11 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "trouble",
+
     "rest_framework",
     "corsheaders",
+
+    "trouble",
     "documents",
 ]
 
@@ -47,11 +68,16 @@ INSTALLED_APPS = [
 AUTH_USER_MODEL = "trouble.Vamsi"
 
 
-# Middleware
+# ==========================================
+# MIDDLEWARE
+# ==========================================
+
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
+
     "corsheaders.middleware.CorsMiddleware",
+
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -63,6 +89,10 @@ MIDDLEWARE = [
 
 ROOT_URLCONF = "skill.urls"
 
+
+# ==========================================
+# TEMPLATES
+# ==========================================
 
 TEMPLATES = [
     {
@@ -83,7 +113,10 @@ TEMPLATES = [
 WSGI_APPLICATION = "skill.wsgi.application"
 
 
-import dj_database_url
+# ==========================================
+# DATABASE
+# ==========================================
+
 DATABASE_URL = os.getenv("DATABASE_URL")
 
 if DATABASE_URL:
@@ -107,7 +140,10 @@ else:
     }
 
 
-# Password validation
+# ==========================================
+# PASSWORD VALIDATION
+# ==========================================
+
 AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
@@ -124,29 +160,52 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 
-# Internationalization
+# ==========================================
+# INTERNATIONALIZATION
+# ==========================================
+
 LANGUAGE_CODE = "en-us"
+
 TIME_ZONE = "Asia/Kolkata"
+
 USE_I18N = True
+
 USE_TZ = True
 
 
-# Static files
+# ==========================================
+# STATIC FILES
+# ==========================================
+
 STATIC_URL = "/static/"
+
 STATIC_ROOT = BASE_DIR / "staticfiles"
-STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
+
+STATICFILES_STORAGE = (
+    "whitenoise.storage.CompressedManifestStaticFilesStorage"
+)
 
 
-# Media files
+# ==========================================
+# MEDIA FILES
+# ==========================================
+
 MEDIA_URL = "/media/"
+
 MEDIA_ROOT = BASE_DIR / "media"
 
 
-# Email
+# ==========================================
+# EMAIL
+# ==========================================
+
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
 
-# Django REST Framework
+# ==========================================
+# DJANGO REST FRAMEWORK
+# ==========================================
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework_simplejwt.authentication.JWTAuthentication",
@@ -157,18 +216,25 @@ REST_FRAMEWORK = {
 }
 
 
+# ==========================================
 # CORS
+# ==========================================
+
 CORS_ALLOWED_ORIGINS = [
     origin.strip()
     for origin in os.getenv(
         "CORS_ALLOWED_ORIGINS",
         "http://localhost:5173,http://127.0.0.1:5173"
+        "https://your-frontend.vercel.app",
     ).split(",")
     if origin.strip()
 ]
 
 
+# ==========================================
 # JWT
+# ==========================================
+
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=1),
@@ -176,12 +242,17 @@ SIMPLE_JWT = {
 }
 
 
-# Production HTTPS settings
+# ==========================================
+# PRODUCTION HTTPS SECURITY
+# ==========================================
+
+# Production HTTPS Security
 if not DEBUG:
-    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-# Production security settings
-if not DEBUG:
-    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+    SECURE_PROXY_SSL_HEADER = (
+        "HTTP_X_FORWARDED_PROTO",
+        "https"
+    )
 
     SECURE_SSL_REDIRECT = True
 
@@ -189,3 +260,7 @@ if not DEBUG:
     CSRF_COOKIE_SECURE = True
 
     SECURE_HSTS_SECONDS = 31536000
+
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+
+    SECURE_HSTS_PRELOAD = True
